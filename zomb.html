@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Zombie Apocalypse Runner</title>
+<style>
+  body { margin: 0; background: black; }
+  canvas { display: block; margin: auto; background: #222; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas" width="800" height="400"></canvas>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+// Images
+const playerImg = new Image();
+playerImg.src = "https://i.postimg.cc/fkVpTmSz/soldier.jpg";
+
+const zombieImg = new Image();
+zombieImg.src = "https://i.postimg.cc/MXnNKVfK/zombie.png";
+
+const fireballImg = new Image();
+fireballImg.src = "https://i.postimg.cc/jnRhNVdK/fireball2.jpg";
+
+const heartImg = new Image();
+heartImg.src = "https://i.postimg.cc/kR7y8rX7/heart.jpg";
+
+// Player
+let player = { x: 50, y: 300, w: 50, h: 50, dy: 0, jumping: false };
+
+// Zombies
+let zombies = [];
+let zombieTimer = 0;
+
+// Fireballs background
+let fireballs = [];
+for (let i = 0; i < 8; i++) {
+  fireballs.push({ x: Math.random()*800, y: Math.random()*400, speed: 2+Math.random()*2 });
+}
+
+// Lives & Score
+let lives = 3;
+let score = 0;
+
+// Sounds
+let jumpSound = new Audio("https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg");
+let hitSound = new Audio("https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg");
+let sacrificeSound = new Audio("https://actions.google.com/sounds/v1/cartoon/metal_thunk_and_clang.ogg");
+
+// Controls
+document.addEventListener("keydown", (e) => {
+  if ((e.code === "Space" || e.code === "ArrowUp" || e.code === "Enter") && !player.jumping) {
+    player.dy = -12;
+    player.jumping = true;
+    jumpSound.play();
+  }
+  if (e.code === "KeyS") {
+    if (lives > 1) {
+      lives--;
+      zombies = [];
+      sacrificeSound.play();
+    }
+  }
+});
+
+// Game loop
+function update() {
+  ctx.clearRect(0,0,800,400);
+
+  // Fireballs background
+  fireballs.forEach(f => {
+    ctx.drawImage(fireballImg, f.x, f.y, 40, 40);
+    f.x -= f.speed;
+    if (f.x < -40) { f.x = 800; f.y = Math.random()*360; }
+  });
+
+  // Player physics
+  player.y += player.dy;
+  player.dy += 0.6;
+  if (player.y > 300) { player.y = 300; player.dy = 0; player.jumping = false; }
+  ctx.drawImage(playerImg, player.x, player.y, player.w, player.h);
+
+  // Spawn zombies
+  zombieTimer++;
+  if (zombieTimer > 100) {
+    zombies.push({ x: 800, y: 300, w: 50, h: 50, speed: 3+Math.random()*3 });
+    zombieTimer = 0;
+  }
+
+  // Move zombies
+  zombies.forEach((z, i) => {
+    z.x -= z.speed;
+    ctx.drawImage(zombieImg, z.x, z.y, z.w, z.h);
+
+    // Collision
+    if (z.x < player.x + player.w && z.x + z.w > player.x && z.y < player.y + player.h && z.y + z.h > player.y) {
+      zombies.splice(i,1);
+      lives--;
+      hitSound.play();
+      if (lives <= 0) {
+        alert("Game Over! Final Score: " + score);
+        document.location.reload();
+      }
+    }
+
+    if (z.x < -50) {
+      zombies.splice(i,1);
+      score++;
+    }
+  });
+
+  // Draw hearts
+  for (let i = 0; i < lives; i++) {
+    ctx.drawImage(heartImg, 10 + i*35, 10, 30, 30);
+  }
+
+  // Draw score
+  ctx.fillStyle = "white";
+  ctx.font = "20px Arial";
+  ctx.fillText("Score: " + score, 680, 30);
+
+  requestAnimationFrame(update);
+}
+update();
+</script>
+</body>
+</html>
